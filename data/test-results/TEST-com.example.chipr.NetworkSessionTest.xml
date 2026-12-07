@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.chipr.NetworkSessionTest" tests="26" skipped="0" failures="0" errors="0" timestamp="2026-12-07T04:29:42.360Z" hostname="Talisas-MBP.lan" time="0.052">
+  <properties/>
+  <testcase name="potIsPaidOnlyWhenTheLastPlayerVotesTheSame" classname="com.example.chipr.NetworkSessionTest" time="0.003"/>
+  <testcase name="phonesJoinAndAllSeeTheSameLobby" classname="com.example.chipr.NetworkSessionTest" time="0.0"/>
+  <testcase name="reconnectingPhoneKeepsItsSeatAndChips" classname="com.example.chipr.NetworkSessionTest" time="0.001"/>
+  <testcase name="hostCannotActForAPlayerWhoseTurnItIs" classname="com.example.chipr.NetworkSessionTest" time="0.0"/>
+  <testcase name="onlyHostCanStartTheGame" classname="com.example.chipr.NetworkSessionTest" time="0.0"/>
+  <testcase name="rebuyOnlyForYourself" classname="com.example.chipr.NetworkSessionTest" time="0.001"/>
+  <testcase name="splitPotNeedsEveryoneToPickTheSamePair" classname="com.example.chipr.NetworkSessionTest" time="0.001"/>
+  <testcase name="randomChaosFromManyPhones_everyoneStaysInSync_andChipsNeverChange" classname="com.example.chipr.NetworkSessionTest" time="0.043"/>
+  <testcase name="aPlayerCanChangeTheirVoteBeforeTheLastOneIsIn" classname="com.example.chipr.NetworkSessionTest" time="0.001"/>
+  <testcase name="hostCanOnlyActForAnOfflinePlayer_andTheyAreMarkedOffline" classname="com.example.chipr.NetworkSessionTest" time="0.0"/>
+  <testcase name="cashOutOnlyAtGameOver_andHostCannotCashOutThroughTheNetwork" classname="com.example.chipr.NetworkSessionTest" time="0.0"/>
+  <testcase name="duplicateNamesGetSuffixAndFullTableIsRejected" classname="com.example.chipr.NetworkSessionTest" time="0.0"/>
+  <testcase name="hostAloneCannotDecideThePot" classname="com.example.chipr.NetworkSessionTest" time="0.0"/>
+  <testcase name="phoneBeforeJoiningCannotDoAnything" classname="com.example.chipr.NetworkSessionTest" time="0.0"/>
+  <testcase name="onlyThePlayerWhoseTurnItIsCanAct" classname="com.example.chipr.NetworkSessionTest" time="0.0"/>
+  <testcase name="nextHandStartsOnlyWhenEveryoneChose_andEveryonePhoneUpdates" classname="com.example.chipr.NetworkSessionTest" time="0.001"/>
+  <testcase name="mismatchedVotesAreClearedAndEveryoneVotesAgain" classname="com.example.chipr.NetworkSessionTest" time="0.0"/>
+  <testcase name="undoIsHostOnlyAndSyncsEveryone" classname="com.example.chipr.NetworkSessionTest" time="0.0"/>
+  <testcase name="aDroppedPlayerDoesNotBlockTheVote_andTheVoteSettlesWhenTheyDrop" classname="com.example.chipr.NetworkSessionTest" time="0.0"/>
+  <testcase name="cannotVoteForSomeoneWhoIsNotInThePot" classname="com.example.chipr.NetworkSessionTest" time="0.0"/>
+  <testcase name="guestWhoWinsEverythingCashesOutTheWholePot" classname="com.example.chipr.NetworkSessionTest" time="0.0"/>
+  <testcase name="fullHandOverTheNetwork_allPlayersVoteForTheWinner" classname="com.example.chipr.NetworkSessionTest" time="0.001"/>
+  <testcase name="hostCanActForADroppedPlayer" classname="com.example.chipr.NetworkSessionTest" time="0.0"/>
+  <testcase name="cannotJoinMidHand_butCanBetweenHands" classname="com.example.chipr.NetworkSessionTest" time="0.0"/>
+  <testcase name="joinerGetsTheTableImmediately_evenIfBroadcastsDoNotReachItYet" classname="com.example.chipr.NetworkSessionTest" time="0.0"/>
+  <testcase name="guestCashOutIsConfirmedByTheHostAndSeatIsRemoved" classname="com.example.chipr.NetworkSessionTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.chipr.ChipEngineGameOverTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-07T04:29:42.285Z" hostname="Talisas-MBP.lan" time="0.018">
+  <properties/>
+  <testcase name="gameOverIsFlaggedWhenOnePlayerHasAllTheChips" classname="com.example.chipr.ChipEngineGameOverTest" time="0.014"/>
+  <testcase name="cannotPlayOnWithOnlyOnePlayerLeft" classname="com.example.chipr.ChipEngineGameOverTest" time="0.001"/>
+  <testcase name="winnersChipsCarryOver_loserBuysBackIn_andMoneyAddsUp" classname="com.example.chipr.ChipEngineGameOverTest" time="0.0"/>
+  <testcase name="cashOutRemovesTheSeatAndLogsTheAmount" classname="com.example.chipr.ChipEngineGameOverTest" time="0.001"/>
+  <testcase name="normalHandsDoNotSetGameOver" classname="com.example.chipr.ChipEngineGameOverTest" time="0.0"/>
+  <testcase name="cannotChooseTwiceOrOutsideGameOver" classname="com.example.chipr.ChipEngineGameOverTest" time="0.0"/>
+  <testcase name="cashOutKeepsTheDealerButtonOnTheRightSeat" classname="com.example.chipr.ChipEngineGameOverTest" time="0.0"/>
+  <testcase name="nextHandWaitsForEveryoneToDecide" classname="com.example.chipr.ChipEngineGameOverTest" time="0.001"/>
+  <testcase name="undoneWinnerAfterGameOverIsNoLongerGameOver" classname="com.example.chipr.ChipEngineGameOverTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
