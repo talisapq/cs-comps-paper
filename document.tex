@@ -2,363 +2,814 @@
 
 % use the oxycomps style file
 \usepackage{oxycomps}
+\usepackage{tabularx}
 
 % usage: \fixme[comments describing issue]{text to be fixed}
-% define \fixme as not doing anything special
-\newcommand{\fixme}[2][]{#2}
-% overwrite it so it shows up as red
-\renewcommand{\fixme}[2][]{\textcolor{red}{#2}}
-% overwrite it again so related text shows as footnotes
-%\renewcommand{\fixme}[2][]{\textcolor{red}{#2\footnote{#1}}}
+\newcommand{\fixme}[2][]{\textcolor{red}{#2}}
 
 % read references.bib for the bibtex data
 \bibliography{references}
 
 % include metadata in the generated pdf file
 \pdfinfo{
-    /Title (The Occidental Computer Science Comprehensive Project: Goals, Timeline, Format, and Advice)
-    /Author (Justin Li)
+    /Title (CHIPR: Playing Poker with Real Cards and No Chips Using Phone-to-Phone Networking)
+    /Author (Talisa Pham Quang)
 }
 
 % set the title and author information
-\title{The Occidental Computer Science Comprehensive Project: \\ Goals, Timeline, Format, and Advice}
-\author{Justin Li}
+\title{CHIPR: Playing Poker with Real Cards and No Chips \\ Using Phone-to-Phone Networking}
+\author{Talisa Pham Quang}
 \affiliation{Occidental College}
-\email{justinnhli@oxy.edu}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
 
 \begin{document}
 
 \maketitle
 
-\section{Introduction}
+\abstract
 
-This document serves describes the Oxy CS Comps process.
-The first section describes the timeline of comps, as well as the main requirements of a comps project.
-Since one of the main deliverable is a final paper, there is then an interlude on {\LaTeX}, which you will use to write the paper.
-This document then goes into the sections of that final paper and what is expected of it.
-We conclude with some miscellaneous tips for successfully completing comps.
+CHIPR is an Android app that lets friends play poker in person with real cards but without physical chips.
+Phones connect directly to one another with no internet, the host phone enforces the betting rules and keeps the pot and every player's stack, and players settle each pot by a unanimous vote on the winner.
+Any player can cash out between hands.
+This paper describes the problem CHIPR addresses, the design decisions that shaped it, and how I tested it.
+Automated tests check that the rules are applied correctly, that chips are never created or destroyed, and that every phone shows the same table.
+Sessions on physical phones check that the design works at a real table.
+I also discuss the limits of this evaluation and the ethical questions raised by a tool that tracks money-like quantities among players.
 
-\section{Computer Science Comps}
+\section{Introduction and Problem Context}
+\label{sec:intro}
 
-Occidental's ``Comprehensive Requirement'' is a graduation requirement that serves two goals: ``to provide an opportunity for senior students to synthesize the essential[s] [...] of their academic field'', and ``to provide an opportunity for students to demonstrate competence in their field'' \cite{OccidentalComps}.
-For computer science, the breadth of the field means that comps leans heavily towards the second goal: most CS comps are large coding projects that showcase what a student has learned in their four years at Oxy.
-In that sense, a CS comps project is more like a Studio Arts comps project: you could draw from multiple subfields or focus on just one, but the essence is to take on a complex project of your choice while situating it within the methods of CS.
+Poker is a card game in which players bet on whose hand is best, and a home game is usually played with a set of physical chips that represent those bets.
+That small piece of equipment carries a surprising amount of work.
+Chips must be bought, carried, counted and stacked, and someone must act as banker.
+Mistakes in counting a pot, splitting a tied pot, or tracking who has bought in again are common sources of arguments.
+Many groups do not own a chip set at all, and groups that do must bring it to every game.
+At the same time, players generally prefer to play in person with real cards, because dealing, shuffling and reading other players are a large part of the game's social appeal.
 
-\subsection{Timeline}
+My problem statement is therefore: can a phone app replace only the chips and the banker, while leaving the cards, the dealing and the table conversation entirely physical?
+This differs from online poker, which replaces the whole table and requires an internet connection and a server.
+It also differs from a spreadsheet or calculator, which requires one person to do the bookkeeping by hand and offers no protection against mistakes or disputes.
 
-Since comps is a significant undertaking, the CS major curriculum has two courses to support comps projects.
-Most students will take CS Junior Seminar in the spring of their junior year, then take CS Senior Seminar in the fall of their senior year.
-One of the main goals of Junior Seminar is to prepare students for their comps project, including selecting a topic, exploring the literature, and writing a detailed proposal of what they will do.
-The entirety of Senior Seminar is dedicated to students completing their comps; however, it is necessary to separate the Senior Seminar course from the comps graduation requirement.
-Senior Seminar is a required course for the CS major, and it concludes at the end of the fall semester with a grade.
-Comps, on the other hand, is an Oxy graduation requirement, and concludes at the end of the senior year with either ``fail'', ``pass'', or ``pass with distinction'' \cite{OccidentalComps}.
-While the sole purpose of Senior Seminar is to support students working on comps, it is possible for a student to complete the \textit{course} without completing the \textit{graduation requirement}.
-This could occur, for example, if the student ran out of time to finish the project, but submitted all the assignments for Senior Seminar.
-In that case, the student will continue working in the spring senior semester to complete their comps, until they have a ``pass'' or ``pass with distinction'' result.
-A summary of this timeline can be found in Table \ref{tbl:timeline}.
+The problem is modest in scope, since nobody's wellbeing depends on it, but it is a concrete case of a broader question: how can software take over a tedious, error-prone job inside a social activity without taking over the activity itself?
+A working solution removes bookkeeping errors, removes the need to own and carry chips, and lets one device act as a neutral referee for the money.
+The social context shapes what a good solution looks like.
+Research on phones at social gatherings finds that the mere presence of a phone can reduce the closeness and quality of face-to-face conversation \cite{Przybylski2013}, and that attending to a phone in front of a companion is associated with conflict and lower relationship satisfaction \cite{Roberts2016}.
+A poker app that demanded constant attention would undermine the reason people play in person.
+I also acknowledge that the quantities CHIPR tracks stand in for money, because many home games are played for stakes.
+Section \ref{sec:ethics} discusses what this means.
 
-\begin{table}
-    \footnotesize
-    \begin{tabular}{r|cl}
-        \textbf{Semester}       &  \textbf{Course}  &  \textbf{Deliverable(s)}          \\
-        \hline \\
-        \textbf{Junior Spring}  &  COMP 390         &  Comps proposal; Tutorial report  \\
-        \textbf{Summer}         &  -                &  Additional research              \\
-        \textbf{Senior Fall}    &  COMP 490         &  Comps final paper; Code repo     \\
-        \textbf{Senior Spring}  &  -                &  Revisions; Honors                \\
-    \end{tabular}
-    \caption{Timeline summary for comps.}
-    \label{tbl:timeline}
-\end{table}
+\textbf{Why the project is interesting.}
+Three things make the problem more than a bookkeeping exercise.
+First, it needs a small distributed system that works with no server: phones must find each other, agree on one shared table, and recover when one drops out.
+Second, the rules of betting contain many edge cases, such as all-ins, ties, and odd chips, which a rule engine must handle exactly.
+Third, it raises a question of trust, about who decides who won when software holds the money but humans see the cards.
 
-\subsection{Deliverables}
+The project is comparable in scale to an upper-level elective because it combines three areas that are usually taught separately: networking, a rules engine with many edge cases, and systematic testing.
+Each is simple to state and hard to get exactly right, since a single wrong chip in any state breaks the central promise that money is never lost or invented.
+More broadly, CHIPR is a small case study of a pattern many apps share, where several devices must keep one consistent view of shared state without a server.
+The idea came from my friends wanting to play poker in unconventional spaces but lacking chip sets.
 
-The two main deliverables for CS comps is the code from the project, submitted together with its documentation as a GitHub link, and a paper about the project.
-While the code component is straightforward and uncontroversial, some students may chafe against the idea of a paper.
-Contrary to popular believe, the job of a software engineer does not only involve writing code.
-It also requires a large amount of written communication, such as tickets for bugs reports, proposals for new features and why it will improve the product, comments on why a class is necessary or how a function works, and documentation of the system architecture.
-As software engineers rise from junior to senior positions, these responsibilities only increase.
-It is often lamented that not enough engineers know how to write \cite{Mei2018WhyDevelopersShould,Alton2020WhyEveryDeveloper}, which is why Google has created courses on technical writing \cite{GoogleTechnicalWriting}, and ``soft skills'' are routinely touted as necessary for software developers \cite{Indeed202111ImportantSoft}.
+CHIPR is an Android app built around these answers.
+One phone hosts a table and acts as the sole authority over the game state.
+Other phones join with a six-digit code over a direct phone-to-phone connection.
+The host enforces the betting rules in a single engine, keeps the pot, and moves chips only on valid requests.
+The players decide each pot's winner by unanimous vote, and any player may cash out between hands.
+I evaluated the app with 113 automated tests, including randomized simulated games that check that chips are conserved and that all phones agree, and with play sessions on physical phones.
+The rest of this paper is organized as follows.
+Section \ref{sec:background} gives the technical background, Section \ref{sec:prior} reviews prior work, Sections \ref{sec:methods} to \ref{sec:results} present the methods, evaluation metrics and results, Section \ref{sec:ethics} discusses ethical considerations, and Section \ref{sec:conclusion} concludes.
 
-\begin{comment}
-    Why a paper?
-    Goals for the paper
-\end{comment}
+\section{Technical Background}
+\label{sec:background}
 
-Given these goals, the final paper should be written for an advanced CS undergraduate: someone who has finished Math Foundations, Data Structures, and Computer Organization, but may not have taken the appropriate upper-level courses.
-The paper does not need to explain everything, but should provide enough relevant details so the average reader can understand your results; a walkthrough of the sections of the paper can be found in Section \ref{sec:paper}.
-The paper will be written in LaTeX, to make all final papers uniform in style and to allow for psuedocode and mathematical equations; a template will be provided and required.
-To ensure there is sufficient context and detail, the paper should be about six to ten full pages in length (excluding figures, tables, code, and references).
-The target audience for the paper is other computer science majors in their final year of college, but who may not have taken the same electives that you have.
-That is, you should assume that they have working knowledge of data structures, discrete math, and computer systems, but not necessarily any knowledge of artificial intelligence, machine learning, databases, or other more advanced topics.
+This section defines the concepts a reader needs to follow the rest of the paper: the rules of the game, which the engine must enforce and against which its correctness is judged, and the distributed-systems and testing ideas behind the design and evaluation.
 
-The other major deliverable is the code, which should be made available on a public GitHub repository.
-Accompanying the code should be two pieces of documentation, both included in a \texttt{README.md}.
-First, there should be instructions for how to run the code, which should including how to find and install necessary software and packages, how to find and download relevant datasets, and what other requirements (hardware, spatial needs for VR, etc.) are needed.
-This should be written for an audience who is interested in reproducing your work and verifying your results.
-Second, there should be a brief overview of how the code is organized, including the major components that exist and the content and format of the data that is passed between them.
-This should be written for someone who is interested in extending your project --- say, by tweaking the parameters, or adding new functionality, or applying it to a new context.
+\subsection{Texas Hold'em betting}
+\label{sec:holdem}
 
-More details about both deliverables will be provided in the Junior and Seminar Seminars.
+In Texas Hold'em, each player holds two private cards and shares five community cards with the table.
+Each hand begins with two forced bets, the small blind and the big blind, posted by the two players to the left of the dealer button.
+Some games also use antes, which are small forced bets from every player.
+Players then act in turn.
+A player may fold (leave the hand), check (pass when there is no bet to match), call (match the current bet), or raise (increase it).
+A raise must be at least as large as the previous raise in that round.
+A player may also go all-in, betting every chip they have.
+In no-limit play a bet may be any amount up to a player's stack (the chips in front of them), whereas in pot-limit play the largest raise is bounded by the current size of the pot.
+After each hand the dealer button, and with it the blinds, rotates one seat clockwise.
+In heads-up play, with only two players, the player on the button posts the small blind and acts first, which differs from the rule at a larger table.
 
-\begin{comment}
-    something about non-code projects?
-\end{comment}
+Chips enter and leave a game through three events.
+A buy-in is the chips a player brings when they sit down, a rebuy is additional chips bought during play, and a cash-out is the exchange of a player's remaining stack for money when they leave.
+The pot is the sum of all bets made in the current hand, and it goes to the winner at the end of the hand.
 
-\subsection{Selecting a Comps Project}
+\subsection{All-ins, side pots, and odd chips}
+\label{sec:sidepots}
 
-For many students, selecting a topics for comps is a major source of stress.
-While this is an important decision, it is also one for which you will receive a lot of support.
-Choosing a topic, together with ensuring that you have the relevant background and experience for the project, is a major component of Junior Seminar.
-There have also been students who change their project during Senior Seminar, and still finished their comps within the semester; although this is not recommended, this delayed timeline shows how much leeway there is for exploration and backpedaling.
+All-ins create the main complication in poker bookkeeping.
+When a player goes all-in for less than the others have bet, the standard casino rule is that they can only win the portion of the pot they were able to match, and the extra chips form a side pot that the all-in player is not eligible to win.
+A hand with several all-ins at different amounts produces several side pots, each with its own set of eligible winners.
+If one player bets more than anyone else can call, the excess is returned as an uncalled bet refund.
 
-As a rough guide, comps projects should be equivalent to the work of an upper-level CS elective, and should either dive deeply but narrowly into a subfield of CS, or reach broadly across subfields or across disciplines without being too shallow.
-The only constraint on the topic is that CS+Math and CS+X students must select a project that fits within their theme, and should check with their academic advisor to make sure this is the case.
-Although double majors could do both comps on the same topic, they must have aspects that are unique to each major.
-For example, a cognitive science and computer science double major could do both projects around biologically plausible neural networks, but the cognitive science project might be about comparing its activity to real brains, while the CS project might instead focus on its algorithmic performance.
-We will spend more time on this in class, but you might consider the following prompts in brainstorming your project:
+A worked example shows the calculation.
+Suppose three players put in 100, 300, and 1000 chips.
+The first 100 from each player forms a main pot of 300 that all three can win.
+The next 200 from the second and third players forms a side pot of 400 that only those two can win.
+The last 700 from the third player was matched by nobody and is returned.
+In general, each distinct contribution level creates one layer: the layer's size is the sum, over all players, of what each put in between the previous level and this one, and its eligible winners are the players still in the hand who reached that level.
+
+When a pot cannot be divided evenly among tied winners, an odd chip is left over, which house rules usually award to the first winner to the left of the dealer.
+These situations are the main source of errors in manual bookkeeping, and Section \ref{sec:engine} explains how CHIPR computes them.
+
+\subsection{Peer-to-peer networking on phones}
+\label{sec:p2p}
+
+CHIPR needs phones to find one another and exchange messages without a server, so the phones connect directly over Bluetooth and Wi-Fi.
+A device advertises a service under a name, and other devices discover it by searching for the same service identifier.
+In a star topology, one device connects to all the others and the others do not connect to each other.
+This is all the networking that the rest of the paper depends on.
+The library that provides it is cited in Section \ref{sec:approach} and described in Appendix \ref{sec:architecture}.
+The practical limits are a short range, which is acceptable at a card table, and varying behavior across phone models and Android versions.
+
+\subsection{Authoritative host and consistency}
+\label{sec:authority}
+
+In a distributed system with several copies of the same data, the copies can disagree if two devices change them at once.
+A common solution is to designate a single authority that decides the order of all changes and sends the results to everyone else.
+Lamport's foundational paper shows why ordering events consistently is the central difficulty in distributed systems \cite{Lamport1978}.
+CHIPR avoids the hard version of the problem by making the host the sole writer.
+Clients send requests, and the host validates them, applies them, and broadcasts the new table.
+This design trusts the host to behave correctly.
+Tolerating a host that behaves maliciously is a harder problem, studied as the Byzantine generals problem \cite{Lamport1982}, and CHIPR does not attempt to solve it (Section \ref{sec:ethics}).
+
+\subsection{Invariants and randomized testing}
+\label{sec:invariants}
+
+An invariant is a property that must hold in every reachable state of a program.
+For a chip engine the most important invariant is conservation: the total chips among all stacks and the pot must never change except through an explicit buy-in, rebuy, or cash-out.
+Randomized (property-based) testing generates many random inputs and checks that invariants hold for all of them, which finds corner cases that hand-written examples miss \cite{Claessen2000}.
+Section \ref{sec:metrics} uses both example-based tests and randomized tests.
+
+\section{Prior Work}
+\label{sec:prior}
+
+I organize related work into four groups: digital poker and chip-tracking apps, computer-augmented physical games, cheating and trust in games, and distributed coordination.
+Each group shaped a specific part of CHIPR, and the section ends by stating the gap that remains.
+
+\subsection{Digital poker and existing chip-tracking apps}
+\label{sec:apps}
+
+Poker has long been a target for software, but nearly all of it replaces the whole table.
+Online poker sites and poker-playing programs require every card to be dealt by software.
+Pluribus, for example, plays six-player no-limit Hold'em at a superhuman level, but it addresses a different problem, which is playing well rather than helping people play together \cite{Brown2019}.
+
+CHIPR's problem is closer to bookkeeping, and several chip-tracking apps already address it.
+The descriptions below come from the apps' App Store listings, not from testing the apps.
+Poker Chips Calculator lets one iPhone track up to eight players' bets and all-ins \cite{PokerChipsCalculator}.
+Chip \& Split gives each player a phone in a shared room joined by a code or link, with no account, but it tracks buy-ins and end-of-night settlement rather than betting \cite{ChipSplit}.
+Three apps come closer.
+In Stack Poker a host creates a table, players join with a short code, and the app tracks the pot, the betting rounds, the stacks, and each betting action for in-person games \cite{StackPoker}.
+In Poker Chips Tracker players create or join a table with a shared table ID, and the pot is taken with a tap \cite{PokerChipsTracker}.
+In Chip Runner players join with a five-character code or pass one phone around, side pots and split pots are computed automatically, and the app can optionally deal cards digitally \cite{ChipRunner}.
+
+All five are Apple App Store listings.
+None of the listings describes play without an internet connection over a direct phone-to-phone link, and none describes a group vote on who won.
+These gaps motivated CHIPR's design goals G2, G3, and G4 in Section \ref{sec:goals}.
+
+\subsection{Computer-augmented physical games}
+
+The idea of keeping a physical game physical while letting a computer handle the tedious parts has a research history under the names pervasive games and computer-augmented games.
+Magerkurth and colleagues survey games that blend physical objects with computation and argue that the strongest designs keep the social, physical experience at the center \cite{Magerkurth2005}.
+CHIPR follows this principle: the cards, the dealing, and the reading of opponents stay human, and the computer acts only as a referee for the money.
+This is the source of the project's central constraint, that the app must not ask players to look at their phones for anything other than a bet or a vote.
+That connects to the evidence in Section \ref{sec:intro} that phones at a social table can reduce the quality of interaction \cite{Przybylski2013,Roberts2016}.
+
+\subsection{Cheating and trust in games}
+
+Yan and Randell classify cheating in online games, including collusion between players, abuse of game procedures, and cheats that exploit trust placed in the game software or its operator \cite{YanRandell2005}.
+In a face-to-face game many of these threats vanish, because players see each other's cards being dealt.
+Two threats remain: lying about who won, and a dishonest referee, which here would be the host's phone.
+Friedman and Nissenbaum's analysis of bias in computer systems is also relevant, because a rule engine that silently misapplies a rule would create unfairness that no player could detect \cite{Friedman1996}.
+Together these works shaped two decisions in CHIPR.
+First, winners are decided by a unanimous vote rather than by one person's claim.
+Second, every rule is enforced by the same engine on the host, so no seat is treated differently from another.
+
+\subsection{Distributed coordination}
+
+Lamport shows that the hard part of any system with several copies of shared data is agreeing on the order of events \cite{Lamport1978}, and Lamport, Shostak, and Pease show that tolerating participants who lie is much harder still \cite{Lamport1982}.
+These results explain why CHIPR uses a single authoritative host instead of a protocol in which all phones validate every move, and why it does not try to defend against a malicious host.
+Nearby Connections supplies the transport layer \cite{GoogleNearby}, and CHIPR builds the game-specific protocol on top of it.
+
+\subsection{The gap}
+
+Existing work either replaces the physical table entirely, tracks chips on a single shared device, or connects several phones through an app whose listing does not describe offline play or group agreement on the winner.
+I found no system that connects each player's Android phone directly with no internet, enforces the betting rules on a single referee device, and settles each hand by unanimous vote while leaving the cards physical and the social interaction in person.
+CHIPR fills that gap.
+
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Design goals}
+\label{sec:goals}
+
+Before building, I set six goals.
+Every later decision is justified against them, and Section \ref{sec:metrics} ties each evaluation metric back to them.
 
 \begin{itemize}
-    \item What topics were you most interested in from your classes? What area of CS would you like to dive deeper into?
-    \item Alternately, what topic were you unable to take a class in (either due to full enrollments, or because Oxy doesn't offer it)?
-    \item What interdisciplinary topics or CS-adjacent topics would you like to explore?
-    \item What projects might be a good showcase of your abilities to potential employers in your desired field?
+    \item \textbf{G1. No physical chips.} The app holds every stack and the pot, and players can rebuy and cash out between hands without a banker.
+    \item \textbf{G2. No server, internet, or account.} The game works anywhere friends can sit together.
+    \item \textbf{G3. Uniform automatic rules.} One engine applies the betting rules to every player, so nobody has to act as banker or rules referee.
+    \item \textbf{G4. Group-decided outcomes.} No single person decides who wins a hand.
+    \item \textbf{G5. Minimal screen attention.} Interactions are short, so players spend their time looking at each other and the cards.
+    \item \textbf{G6. A trustworthy interface.} Every player can see where the chips are and can check any earlier action.
 \end{itemize}
 
-A list of past comps projects can be found online.\footnote{\url{https://www.oxy.edu/academics/areas-study/computer-science/past-senior-comps-projects}}
+\subsection{Overall approach}
+\label{sec:approach}
 
-\section{Interlude: Using \LaTeX}
+CHIPR runs on Android phones.
+One phone is the host.
+The host player sets the rules, creates a table, and is shown a six-digit code.
+The other players enter the code and join.
+All phones connect directly with no internet.
+When the host starts the game, each player chooses an action on their own phone at their turn, and the physical cards are dealt and revealed on the table as in any home game.
+After a hand, each player votes on who won, and the host moves the pot only if the votes agree.
+A player can cash out between hands.
 
-LaTeX (pronounced \textit{lah-teck} or \textit{lay-teck}), often stylized as {\LaTeX} and written as latex, is a document markup language and typesetting system.
-Building on the {\TeX} language created by Donald Knuth in 1978, LaTeX provides additional commands for common document needs such as sections, figures, and bibliographies.
-LaTeX is widely used in academia, especially in mathematical fields, due to how easy it is to write mathematical equations and its automatic management of references.
-Since it is a markup language, LaTeX source files are written in plain text, which also makes it compatible with version control systems like git.
+Because several parts of this system come from existing sources, I state the boundary between prior work and my own.
+I did not design the rules of poker, the Nearby Connections transport \cite{GoogleNearby}, the single-authority idea \cite{Lamport1978}, or the randomized testing technique \cite{Claessen2000}.
+I designed and built the game protocol that runs over the transport, the chip engine that applies the rules, the winner-voting and cash-out procedures, the reconnection behavior, the interface, and the test suites described in Section \ref{sec:metrics}.
+The app is written in Kotlin with Jetpack Compose for the interface, and is tested with standard JVM unit-testing tools.
 
-The most primitive syntax of LaTeX is the \textit{macro} or \textit{command}, which is always written with a backslash followed by the name of the command.
-The {\LaTeX} glyph, for example, can be created with the command \texttt{\textbackslash LaTeX}.
-Some commands take parameters, which are denoted in braces (e.g., \texttt{\textbackslash usepackage\{biblatex\}} will import the \texttt{biblatex} package), with some commands additionally accepting options in square brackets (e.g., \texttt{\textbackslash usepackage[style=numeric]\{biblatex\}}).
-The \texttt{\textbackslash begin} and \texttt{\textbackslash end} commands are special, as they indicate the start and end of an \textit{environment}.
-The content of a LaTeX document, for example, is surrounded by \texttt{\textbackslash begin\{document\}} and \texttt{\textbackslash end\{document\}}, indicating the text that should appear in the document.
+\subsection{Decision 1: Peer-to-peer instead of a server}
+\label{sec:d1}
+
+I considered three ways to connect the players: a cloud server relaying messages, one shared phone passed around the table, and a direct phone-to-phone connection.
+Table \ref{tbl:connection} compares them against the goals that distinguish them.
+
+\begin{table*}
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{l l l l L}
+        \toprule
+        \textbf{Option} & \textbf{G2: no server} & \textbf{G3: no banker} & \textbf{G5: screen attention} & \textbf{Main cost} \\
+        \midrule
+        Cloud server & Fails & Meets & Meets & Hosting cost, accounts, and internet at every game \\
+        One shared phone & Meets & Fails & Fails & One person enters everyone's bets; the phone is passed around \\
+        Direct phone-to-phone & Meets & Meets & Meets & More complex connection layer; short range \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Connection options compared against the design goals.}
+    \label{tbl:connection}
+\end{table*}
+
+A server would work from anywhere, but it would need internet access, an account system, and ongoing hosting, which contradicts G2.
+A single shared phone needs no internet, but one person must enter every bet, which recreates the banker role that G3 is meant to remove.
+It also fails G5, because players must pass the phone around.
+The same single-device pattern appears in Poker Chips Calculator \cite{PokerChipsCalculator} (Section \ref{sec:apps}).
+Direct connection is the only option that meets all three goals.
+Its cost is a more complex connection layer and a short range, and the short range is acceptable because players are at the same table by definition.
+I chose a star topology rather than a mesh \cite{GoogleNearby}: all communication passes through the host, which matches the single-authority design in Section \ref{sec:d3} and avoids the ordering problems described in Section \ref{sec:authority} \cite{Lamport1978}.
+
+\subsection{Decision 2: A six-digit code as the table address}
+
+The host advertises the table using the six-digit code as its name.
+Joining phones discover tables advertised under the same service identifier and connect to the one whose name matches the code.
+I considered QR codes and typed table names.
+A short numeric code is quick to read aloud across a table, easy to type, and requires no camera permission, which supports G5.
+I recognized that the code only selects a table; it is not a password, and anyone nearby who learns the code can attempt to join.
+I accepted this for a first version because the players are in the same room and the host can see who has joined, and I discuss the limit in Sections \ref{sec:limits} and \ref{sec:ethics}.
+
+\subsection{Decision 3: Host-authoritative game state}
+\label{sec:d3}
+
+The host is the only device that changes the game.
+A client never edits its own stack; it sends a request.
+I considered two alternatives: (a) letting each phone compute the game independently and exchange results, and (b) a replicated state machine in which every phone validates every move.
+Option (a) allows phones to disagree about the pot, which conflicts with G3 and G6.
+Option (b) is robust against a faulty phone but is unnecessary when everyone is physically present and the table already trusts the host's phone, and it would add complexity without serving any of the goals.
+Following Lamport \cite{Lamport1978}, a single writer makes the order of events well defined, so all phones show the same table without a consensus protocol.
+The cost is that the game ends if the host's phone fails.
+I accepted that for a first version and listed host hand-over as future work.
+
+Two safeguards use the host's authority.
+First, turn enforcement: only the player whose turn it is can act, and the host can act on behalf of a player only when that player's phone is offline.
+Second, join control during play: joining in the middle of a hand is blocked, and a phone that drops during a hand can reconnect and recover its same seat and chips.
+
+\subsection{Decision 4: The chip engine and the pot structure}
+\label{sec:engine}
+
+The chip engine implements the rules of blinds, antes, minimum raises, all-ins, refunds of uncalled bets, odd-chip splitting, rotating dealer and blinds, heads-up rules, rebuys, cash-outs, and both no-limit and pot-limit betting.
+During the betting rounds it keeps one running pot and records how much each player has put in over the whole hand.
+When a player goes all-in for less than the current bet, the engine takes their remaining chips, marks them all-in, leaves the bet to call unchanged and does not re-open the betting.
+At showdown it divides the running pot into one pot per contribution level, as in the example in Section \ref{sec:sidepots}.
+Each all-in player can win only the layers they matched, the chips above that level form side pots among the players who put in more, and a layer with only one eligible player, such as an uncalled bet, is returned to that player automatically.
+Each remaining pot is paid to the winner or winners chosen by the vote in Section \ref{sec:voting}.
+A tied pot is divided equally, and the odd chip goes to the first winner to the left of the dealer, a rule that depends only on the dealer's position.
+
+I considered two alternatives.
+A single pot that goes whole to the winner guarantees one vote per hand, but it lets a short-stacked player win chips they never matched, which differs from the casino rule in Section \ref{sec:sidepots}.
+Building side pots incrementally as each all-in occurs gives the right payouts, but it makes correctness depend on the order of actions, which is exactly where manual bookkeeping fails.
+Computing the pots at showdown from contribution totals gives the casino payouts without that dependence.
+Keeping one running pot during play also preserves the simplest statement of conservation, that the chips in all stacks plus the chips in the pot always equal the chips bought in minus the chips cashed out, which makes G3 easy to check automatically (Section \ref{sec:metrics}).
+The cost is that a hand with an all-in below the other bets needs one vote per contested pot, though a hand with a single pot still needs only one vote, which supports G5.
+
+\subsection{Decision 5: Winner voting and cash-out}
+\label{sec:voting}
+
+A pot moves only after a hand is settled, and the question is who decides the winner.
+I considered four options: (a) the host decides, (b) the dealer decides, (c) a majority vote, and (d) a unanimous vote with a revote on mismatch.
+The host and dealer options concentrate power in one person, which fails G4.
+A majority vote lets a majority overrule a correct minority.
+I chose unanimity because the physical cards on the table normally make the winner obvious to everyone, so a disagreement signals a real misread or an error, and the right response is to look at the cards again.
+Every connected player who was dealt into the hand votes, including players who folded.
+If the votes differ, every phone shows what each player picked and the vote is repeated.
+A hand with no side pots has exactly one vote, and a hand with side pots has one vote per contested pot (Section \ref{sec:engine}).
+A player whose phone is offline is not waited for.
+This procedure keeps the humans as the judges of the cards, which is the part of poker the app should not automate.
+
+Chips do not move only at the end of a hand.
+A player's stack also changes whenever they rebuy or cash out, and both are allowed only between hands.
+The engine rejects a cash-out request made during a hand, so a player who wants to leave must first fold or play the hand out, and chips already bet are always settled normally before anyone leaves.
+A guest's cash-out request goes to the host like every other request.
+The host removes the player's seat, moves the dealer position so that the button still rotates fairly, sends the player a receipt showing the dollar value of their stack, and updates every phone.
+This lets a guest leave without ending the game for everyone else and removes the need for a banker to settle up at the end of the night, which supports G1.
+The host is the exception: the host cashes out by leaving the table, which closes it.
+Because rebuys and cash-outs change the total number of chips in play, the conservation invariant in Section \ref{sec:metrics} is defined as chips bought in minus chips cashed out.
+
+\subsection{Decision 6: Interface}
+\label{sec:interface}
+
+The interface is in landscape orientation: the table is on the left, and a controls panel with Fold, Check or Call, Raise, and All-In buttons is on the right.
+A banner announces each move and fades after two seconds, and a history panel on every phone holds the game log.
+The log helps settle questions such as ``how much did you bet?'' without interrupting play.
+The player sees the one thing they must act on, and the log is available but not in the way.
+This design serves G5 and G6.
+Figure \ref{fig:table} shows the table screen.
 
 \begin{figure}
     \centering
-    \includegraphics[width=.95\linewidth]{recursion.png}
-    \caption{
-        The current page of this paper, as an image.
-    }
-    \label{fig:first-page}
+    \fbox{\parbox[c][1.6in][c]{.9\linewidth}{\centering \fixme{[INSERT FIGURE 1: screenshot of the table screen on the flop. Save it as table.png and replace this box with \textbackslash includegraphics.]}}}
+    \caption{CHIPR table screen on the flop. The table is on the left; the controls panel is on the right. The highlighted player is the one whose turn it is.}
+    \label{fig:table}
 \end{figure}
 
-Beyond the basic syntax, much of learning LaTeX is learning the different commands and environments that exist.
-For example, text can be made \textbf{bold} with \texttt{\textbackslash textbf}, \textit{italic} with \texttt{\textbackslash textit}, and \texttt{monospaced} with \texttt{\textbackslash texttt} (the \texttt{tt} stands for for ``teletype'').
-Single dollar signs denote inline equations, so \texttt{\$E = mc\textasciicircum 2\$} will be rendered as $E = mc^2$.
-Double dollar signs will render the equation in display mode, which we can see with the quadratic formula:
+\subsection{Technical challenges}
+\label{sec:challenges}
 
-$$\frac{{-b \pm \sqrt {b^2 - 4ac} }}{{2a}}$$
+Two challenges shaped the final design.
+First, a phone that drops out of the connection in the middle of a hand must not break the hand or lose the player's chips.
+I addressed this by making the seat and stack belong to the host's record rather than to the connection, so a returning phone is matched to its old seat and recovers it, and by letting the host act for an offline player only when that player's turn comes.
+Second, during development I found that the phone's camera cutout overlapped the left end of the table in landscape.
+I fixed this by keeping the table and controls inside the phone's safe display area, which adapts to different phone models.
 
-There are also a handful of common environments:
+\section{Evaluation Metrics}
+\label{sec:metrics}
+
+I want to know whether CHIPR is correct, consistent, and usable at a real table.
+I used four measurable criteria, each with a stated success condition.
+Table \ref{tbl:metrics} summarizes them and the design goals (Section \ref{sec:goals}) each one tests.
+
+\begin{table*}
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{l l L L l}
+        \toprule
+        \textbf{Metric} & \textbf{Goals} & \textbf{What is measured} & \textbf{Success condition} & \textbf{Collected from} \\
+        \midrule
+        1. Rule correctness & G3, G4 & Pass rate of example-based tests & Every test passes & Unit-test report \\
+        2. Conservation & G1, G3 & Invariant violations in randomized simulated games & Zero violations & Unit-test report \\
+        3. Replica consistency & G6 & State mismatches between each phone's view and the host's & Zero mismatches & Unit-test report \\
+        4. Task completion & G2, G5, G6 & Fraction of core tasks completed on physical phones without intervention, and a list of failures & All core tasks complete; every failure recorded and analyzed & Session notes \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Evaluation metrics, the goals they test, and their success conditions.}
+    \label{tbl:metrics}
+\end{table*}
+
+\subsection{Metric 1: Rule correctness}
+\label{sec:m1}
+
+I wrote automated tests for the rules in Section \ref{sec:background}, covering blinds, minimum raises, all-ins, side pots, dealer rotation, heads-up play, rebuys, cash-outs, and the winner-voting logic including revotes and split pots.
+A rule is considered correct if every test for it passes.
+I chose this metric because rules have deterministic right answers, so examples with known answers are the strongest evidence.
+Standard software-testing practice supports this: specific cases catch specific mistakes.
+I derived the expected answers from published poker rules \fixme{[CITE the rule source you used]} rather than from the code, so the tests check the engine against an independent source.
+
+Four rules have no dedicated example test: antes, the pot-limit cap, the odd chip, and the uncalled-bet refund.
+Odd chips and refunds do occur in the randomized games of Metric 2, where a lost or invented chip would be detected, but that check cannot tell whether the odd chip went to the right seat.
+Section \ref{sec:limits} lists this as a limitation.
+
+\subsection{Metric 2: Conservation}
+\label{sec:m2}
+
+For randomized games, after every step I check that the total of all stacks plus the pot equals the chips the players started with.
+The metric is the number of invariant violations, which should be zero.
+The randomized games use a fixed set of five players and contain no rebuys or cash-outs, so the expected total is constant.
+The general form of the invariant, in which the total changes by exactly the amount of a rebuy or a cash-out, is checked by separate example tests.
+I chose randomized simulation because the interactions among multiple all-ins, folds, and ties are too many to enumerate by hand, and randomized testing is a recognized technique for finding such corner cases \cite{Claessen2000}.
+I chose conservation as the invariant because the property that matters most to users, and the one that causes arguments when it fails, is ``money is never lost or invented.''
+The simulation uses a fixed random seed, so the whole run can be replayed exactly and a failure names the game in which it happened.
+
+\subsection{Metric 3: Replica consistency}
+\label{sec:m3}
+
+In the same simulated games, several simulated phones are connected to a simulated host through a fake in-memory network, and after every step I compare each phone's view of the table with the host's.
+The metric is the number of mismatches, which should be zero.
+This directly tests the claim from Section \ref{sec:authority} that a single authoritative host keeps all phones consistent \cite{Lamport1978}.
+
+\subsection{Metric 4: Task completion on physical phones}
+\label{sec:m4}
+
+On real Android phones, I played full sessions and recorded whether each core task succeeded: hosting a table, joining with the code, playing complete hands, voting on winners, cashing out, and reconnecting a dropped phone.
+I ran each task as part of normal play rather than as an isolated test, and I recorded each attempt in a session log as one of three outcomes: completed without intervention, completed after I intervened (for example by restarting the app), or failed.
+The metric is the fraction of attempted tasks completed without intervention, plus a record of every failure.
+Physical testing is necessary because the Bluetooth and Wi-Fi layer cannot be faithfully simulated, and because problems such as screen layout on different phones appear only on real hardware.
+
+\subsection{Data collection and availability}
+\label{sec:data}
+
+Results for Metrics 1 to 3 come from the test runner's report.
+The randomized simulation is itself one of the unit tests, so its outcome is recorded in the same report rather than in a separate log.
+Session results come from structured notes that I wrote during or immediately after each session.
+\fixme{The raw test output and the session notes are in the project repository under \texttt{data/} [CREATE this folder and add both before submitting]}, and Section \ref{sec:results} summarizes them.
+
+\subsection{Metrics considered and not used}
 
 \begin{itemize}
-    \item \texttt{itemize} for bulletpoint lists
-    \item \texttt{enumerate} for numbered lists
-    \item \texttt{figure} for figures (see Figure \ref{fig:first-page})
-    \item \texttt{table} and \texttt{tabular} for tables (see Table \ref{tbl:timeline})
-    \item \texttt{lstlisting} for code listings (see Listing \ref{lst:python-hello-world})
+    \item \textbf{Network latency.} I considered measuring message round-trip time. Because play is turn-based, with seconds between actions, small latency differences would not affect the experience, so the measure would add little.
+    \item \textbf{Standardized usability score.} The System Usability Scale \cite{Brooke1996} is a widely used ten-question survey. I did not use it as a primary metric because I did not recruit enough participants to produce a meaningful score, and an unreliable number would be worse than none. I list it as future work.
+    \item \textbf{Effect on conversation.} G5 is about keeping attention on the table, and the research in Section \ref{sec:intro} measures this through conversation quality \cite{Przybylski2013}. A fair measurement needs a controlled comparison with a table that uses chips, which was outside my time budget, so G5 is evaluated only indirectly through Metric 4.
+    \item \textbf{Comparison with chips or manual bookkeeping.} A timing and error-rate comparison would be informative, but a controlled comparison needs many sessions that were outside my time budget.
 \end{itemize}
 
-\begin{lstlisting}[
-    language=Python,
-    caption={Hello, World! in Python},
-    label={lst:python-hello-world},
-    float
-]
-def hello():
-    print('hello, world!')
-\end{lstlisting}
+\subsection{Levels of success}
+\label{sec:levels}
 
-This covers the most frequently used commands, but as you might have already inferred, LaTeX is a vast and deep system, and can easily be overwhelming.
-We recommended reading through the \citetitle{Overleaf2021LearnLaTeXIn} tutorial \cite{Overleaf2021LearnLaTeXIn} and using the \citetitle{WikiBook2022LaTeX} \cite{WikiBook2022LaTeX} as reference.
-Beyond that, you should examine and play with the source of this document to gain working proficiency with LaTeX.
+To decide in advance what would count as success, I define three levels of outcome.
+At the minimal level, Metrics 1 to 3 are met, so the engine is correct, conserves chips, and keeps phones consistent in simulation, and at least one complete game was played on physical phones.
+At the expected level, all four metrics are met, including all core tasks completed across several sessions on more than one phone model.
+The best case, which is beyond this project's time, adds a usability study with the System Usability Scale \cite{Brooke1996}, a controlled comparison with chips, and an iOS version.
+Section \ref{sec:results} judges the results against the expected level.
 
-One final note on writing in LaTeX.
-Since LaTeX is only a markup language, the source files must be compiled into a viewable form, most commonly into a PDF file.
-The source of this document is made up of several files, each with its own purpose:
+\section{Results and Discussion}
+\label{sec:results}
+
+All four metrics met their success conditions on the data I collected, with the caveats discussed below.
+Table \ref{tbl:results} summarizes the results.
+
+\begin{table}
+    \centering
+    \small
+    \begin{tabularx}{\linewidth}{l L}
+        \toprule
+        \textbf{Metric} & \textbf{Result} \\
+        \midrule
+        1. Rule correctness & 113 of 113 automated tests pass \\
+        2. Conservation & 150 randomized games with 5 players: 0 violations \\
+        3. Replica consistency & Same 150 games: 0 mismatches \\
+        4. Task completion & \fixme{[X of Y]} attempted tasks completed without intervention; \fixme{[number]} failures, listed in Section \ref{sec:phones} \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Summary of results.}
+    \label{tbl:results}
+\end{table}
+
+\subsection{Rule correctness}
+
+All 113 automated tests pass.
+The tests cover the rules listed in Section \ref{sec:m1}, including all-ins at different amounts, side pots, split pots, heads-up blinds, and the winner-voting logic.
+This answers Metric 1: the engine agrees with the expected answer on every case I wrote.
+
+The main caveat is that passing tests show agreement with the expected answers I wrote.
+If I misunderstood a rule when writing a test, the code and the test would agree and both would be wrong.
+I reduced this risk by deriving cases from published rules and by playing hands on real phones, but the risk is not zero.
+A second caveat is coverage: four rules have no dedicated test (Section \ref{sec:m1}), so the result says nothing direct about them.
+House rules also differ, for example in who receives the odd chip, so ``correct'' depends on the rule set chosen.
+CHIPR's pot rules (Section \ref{sec:engine}) follow the casino side-pot convention, and Metric 1 shows that the engine implements that choice, not that the choice matches every group's preferences.
+
+\subsection{Conservation and consistency}
+\label{sec:r2}
+
+I ran 150 randomized simulated games with five players and random actions, including folds, calls, raises, all-ins, and split pots.
+About one step in five was a request that a phone was not allowed to make, such as acting out of turn or trying to award a pot alone, which the host had to refuse.
+The number of conservation violations was 0 and the number of replica mismatches was 0.
+
+The conservation result matters most, because it is the property players care about.
+Zero violations over a large and varied set of games gives strong but not absolute confidence, because randomized testing cannot prove the absence of bugs \cite{Claessen2000}.
+It can only fail to find them.
+One alternative explanation for a clean result is that the simulation under-samples unusual behavior.
+Every game has the same number of players and the same starting stacks, nobody rebuys, cashes out, or disconnects, and antes and pot-limit betting are never switched on, so a bug that needs one of those conditions would not appear.
+
+The consistency result supports the single-authority design: because only the host changes state, there was never a case in which two phones held different tables.
+This was expected, and it is a test of the implementation more than of the idea, because the design makes inconsistency hard by construction.
+A more demanding test would include message loss and reordering in the simulated network, which my simulation does not model.
+Disconnection and reconnection are covered by separate scripted tests, but not inside the randomized games.
+
+\subsection{Physical phones}
+\label{sec:phones}
+
+On physical Android phones, I tested hosting, joining by code, playing hands, voting, cashing out, and reconnection.
+I tested with 3 phones over 15 sessions, playing through a full game of Texas Hold'em.
+\fixme{[State the phone models and Android versions. State X of Y tasks completed without intervention, and list each failure and what caused it.]}
+
+Joining by code worked directly over Bluetooth and Wi-Fi with no internet connection, which is the key property of the design and the test of G2.
+A dropped phone recovered its seat and stack when it reconnected, and joining during a hand was refused as designed.
+These sessions also surfaced a usability problem that no automated test would have found: the camera cutout overlapped the table (Section \ref{sec:challenges}), which I fixed.
+That finding supports treating physical testing as a separate metric, since the simulation could not have detected it.
+
+The main caveat is that these sessions involved a small number of people, mostly friends who knew the project.
+They are evidence that the app works, not that it is easy for strangers to learn.
+Phone models and Android versions behave differently when handling Bluetooth and Wi-Fi permissions, so success on my phones does not guarantee success on every phone.
+I did not measure the effect on conversation or on time per hand.
+
+\subsection{Did the project meet its goals?}
+
+Table \ref{tbl:goals} lists the evidence for each goal.
+
+\begin{table*}
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{l L L}
+        \toprule
+        \textbf{Goal} & \textbf{Evidence} & \textbf{Status} \\
+        \midrule
+        G1. No physical chips & Metrics 1 and 2; physical sessions played without chips & Met \\
+        G2. No server, internet, or account & Metric 4: joining and play with no internet & Met \\
+        G3. Uniform automatic rules & Metric 1: 113 tests; Metric 2 & Met for the rule set in Section \ref{sec:engine}, except the rules without dedicated tests \\
+        G4. Group-decided outcomes & Voting tests in Metric 1; voting in physical sessions & Met for honest voters; collusion is not detected \\
+        G5. Minimal screen attention & Short interactions by design; no direct measurement & Not directly measured \\
+        G6. Legible, trustworthy interface & Metric 3; history panel; cutout fix & Partly measured; no usability study \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Goals and the evidence for each.}
+    \label{tbl:goals}
+\end{table*}
+
+The evidence indicates that the app tracks the money correctly (Metrics 1 and 2), shows the same table on every phone (Metric 3), and works at a real table without internet (Metric 4).
+The core problem is therefore solved at the level of correctness.
+The claim I cannot make is that CHIPR is better than chips or a spreadsheet for real groups, because I did not run a controlled comparison or a usability study.
+
+\subsection{Limitations and possible improvements}
+\label{sec:limits}
+
 \begin{itemize}
-    \item \texttt{document.tex} - The main LaTeX file containing the contents of the document.
-    \item \texttt{oxycomps.sty} - A style file with settings for what the document should look like.
-    \item \texttt{references.bib} - A list of bibliography items.
-    \item Other files containing images, build instructions, etc.
+    \item \textbf{Android only.} The app does not run on iPhones, which excludes many groups. Since the competing apps I found target iOS (Section \ref{sec:apps}), this is a significant gap. An iOS version is the first priority for future work.
+    \item \textbf{Host dependency.} If the host's phone fails, or the host cashes out, the game ends, because no other phone can take over. Host hand-over would fix this.
+    \item \textbf{Weak join control.} The six-digit code selects a table but is not a password, and the host does not approve joiners. Host approval would fix this.
+    \item \textbf{Honest dealing assumed.} CHIPR trusts players to deal fairly and read hands correctly. The voting mechanism catches disagreements, not collusion in which all voters agree on a wrong result.
+    \item \textbf{A short all-in raise.} When a player goes all-in for more than the current bet but less than a full raise, the casino rule lets players who have already acted only call or fold. CHIPR requires them to respond but also lets them raise again, which is more permissive than the casino rule.
+    \item \textbf{Gaps in the tests.} Antes, the pot-limit cap, the odd chip, and the uncalled-bet refund have no dedicated example tests, and the randomized games do not include rebuys, cash-outs, disconnections, or different numbers of players.
+    \item \textbf{Limited variants.} The app supports Texas Hold'em. Omaha and tournaments with blind timers are not implemented.
 \end{itemize}
-Manual compilation of these files is somewhat esoteric, as it requires multiple uses of the \texttt{pdflatex} and \texttt{biblatex} commands.
-Instead, it is much easier to use tools such as \texttt{pdflatex} or \texttt{latexmk} (in the terminal) or Overleaf (online) for compilation.
-We have also provided a \texttt{Makefile} which will automatically update the document as necessary; the use of makefiles is beyond the scope of this document, but see \textcite{Lambert2021MakefileTutorial}.
 
-\begin{comment}
-No definition citations, unless the term itself is in dispute
-Separate problem background from technical background
-    Unclear if games and apps require much technical background
-    The general structure of the framework might be better suited for the Architecture Overview section
-        Eg. Flask uses decorators to associate functions with URLs
-        Eg. Unity has scripts associated with objects and specific triggers, such as walking into an area, pressing a button, etc.
-    Maybe a better name is "algorithmic background"?
-        Should explore what does and doesn't count
-            All ML counts
-            App and game frameworks do not
-        Framework vs. library?
-            I like the idea of [inversion of control](https://martinfowler.com/bliki/InversionOfControl.html), but that may be too abstract for students to understand
-        Heuristic: is understanding that system necessary to understand the results?
-            Ie. How Flask or Unity works doesn't influence whether the app/game is useful/fun/engaging
-            But how (say) linear regression works is highly relevant for why the results match/don't match the actual values
-\end{comment}
+\section{Ethical Considerations}
+\label{sec:ethics}
 
-\section{The Oxy CS Comps Paper}
-\label{sec:paper}
+CHIPR is a small tool for friends, but it handles quantities that stand in for money, it makes decisions that affect who wins, and it asks every player to own a particular kind of device.
+This section considers its technological and societal context, the difficult decisions I made, and how I tried to reduce the risks.
 
-This section will walk through the different sections of the comps final paper.
-Note that your specific paper may not have all these sections; for example, it is common for app design projects to combine the methods and evaluation sections, to better match the iterative design process.
-Nonetheless, your paper should have all of the \textit{content} described here.
+\subsection{Gambling and money}
+\label{sec:gambling}
 
-\subsection{Introduction and Problem Context}
+The numbers CHIPR tracks represent chips, but many home games use real money, and the app's cash-out screen shows each player's dollar value.
+A tool that makes betting frictionless could make it easier to lose money quickly.
+Research on gambling technologies has long warned that features that reduce friction and obscure the cost of play can contribute to problem gambling \cite{Griffiths1999}.
+CHIPR is designed for friends playing together rather than a casino, and it has no payment processing, no wagering against the app, and no feature that rewards continued play.
+Even so, I made two deliberate decisions.
+First, I did not add in-app payments, and I would not monetize the app through advertising in this version, because a financial relationship with users' stakes would create an incentive to encourage more play.
+Second, I made cash-out available after every hand (Section \ref{sec:voting}) so that a player can always leave the game with a clear record of what they hold.
+I also note that gambling is regulated differently across jurisdictions, and that players are responsible for following local law and age requirements.
+A responsible deployment would include a clear age notice and an easy way to leave a game.
+A potential misuse is running a larger or unlicensed betting operation with the app.
+CHIPR cannot prevent this, because it cannot see who the players are or what is staked, but it also provides nothing that a notebook could not.
 
-This section should motivate why the project is interesting both to you and to the computer science community or the general public.
-You should also justify the difficult of the project.
-As a rough guideline, your project should be either narrow but deep in a subfield of CS, or broadly reaching across subfields without being too shallow.
-It should be comparable to the amount of work/content in an upper-level elective.
+\subsection{Bias and fairness of the rule engine}
 
-\subsection{Technical Background}
+Friedman and Nissenbaum's categories of computer bias show how software can treat people unfairly without anyone intending it \cite{Friedman1996}.
+Two risks apply.
+The first is technical bias.
+A rule bug, such as awarding an odd chip incorrectly, would consistently disadvantage certain seats.
+I mitigated this with tests and by deriving the odd-chip rule from the dealer position rather than from player order or identity.
+The second is the authority of the host.
+The host's phone is the referee, so the host holds structural power, and a modified host app could favor its owner.
+The voting mechanism limits this for winners but not for, say, a dishonestly modified stack, and tolerating a malicious host is a much harder problem than the one I solved \cite{Lamport1982}.
+I chose to document this trust assumption rather than claim a fairness the system cannot guarantee.
+Because players hold the cards physically, the most serious cheating avenues of online poker \cite{YanRandell2005} do not arise, but that is a consequence of the setting rather than of the software.
 
-This section introduces the technical knowledge necessary to understand your project, including any terminology and algorithms.
-You should assume that the reader is a CS undergraduate like yourself, but not necessarily familiar with AI/ML/HCI/apps/video games/etc.
+\subsection{Inclusion and inequity}
 
-\subsection{Prior Work}
+CHIPR requires every player to have a phone running Android 7.0 or later with the app installed.
+This favors people who own such devices and excludes those who do not, and because the app was built only for Android, iPhone owners are excluded.
+The share of people who use each platform varies between countries and communities, so the exclusion is not evenly spread, and a group with one iPhone cannot use the app at all.
+This is a local inequity within a friend group as well as a broader one.
+I kept the interface in high contrast, but I did not test it with players with visual, motor, or cognitive disabilities, and that is a gap I acknowledge.
+In the other direction, the app does not require an internet connection, which helps players in places with poor connectivity or who wish to avoid data charges, and it does not require an account, which lowers the barrier to joining.
 
-This section describes of related and/or existing work.
-This could be scientific or scholarly, but may also be a survey of existing products/games.
-The goal of this section is to put your project in the context of what has already been done.
+\subsection{Privacy and security}
 
-\subsection{Methods}
+The app stores no data on a server and collects no personal data.
+Player names and game state live on the phones in the game.
+The six-digit code is not a secret, so a nearby stranger who learns it could try to join.
+I deliberately kept the code short for usability and identified host approval of joiners as the fix.
+Until it is implemented, the host should check that every name at the table belongs to someone in the room.
 
-This section describes what exactly you will be working on.
-What are you building? How will it combine/incorporate ideas from the literature? Be specific about what you will be doing: talk about the specific algorithm you will implement/use, the specific dataset/platform/API, and what the outcome of your project will look like.
-All of these decisions should be justified as well.
+The physical-phone sessions involved friends who knew the project.
+I recorded only task outcomes and failures, not personal information, and the session notes in the repository contain no names.
 
-\subsection{Evaluation Metrics}
+\subsection{Attention and social effects}
 
-This section describes how you will evaluate your project.
-What will you be measuring, and how will you measure it?
-You might think about what would result in an F, a C, or an A for comps.
-Alternately, think about what are the minimal requirements for passing the class, what you might do if you had more time and resources, and what the best case scenario would be if everything went swimmingly.
+Because phones at a social table can reduce the quality of interaction \cite{Przybylski2013,Roberts2016}, I designed for short interactions (G5).
+I cannot claim the design eliminates the effect, and measuring it is future work.
 
-\subsection{Results and Discussion}
+\subsection{Technological solutionism}
 
-limitations
+A last question is whether CHIPR is technological solutionism: an app for a problem that has a cheap non-technical answer.
+A chip set, or pen and paper, already solves the bookkeeping problem for groups that own them, and nothing here addresses a public need or a gap in public infrastructure.
+I do not claim otherwise.
+The project's justification is narrower: it serves groups that lack chips, want automatic rule enforcement, or want to avoid having a banker, and I chose it as a technical challenge rather than as a social intervention.
+CHIPR should therefore be understood as a convenience, and the risks it adds should be weighed against that modest benefit.
 
-\subsection{Ethical Considerations}
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
 
-Are there any ethical concerns that might arise from your project?
-You might think about whether your project perpetuates societal inequity (or could be used by others to do so), whether the data/platforms you are using is collected with informed consent and free of bias, and whether you might be subject to technological solutionism instead of working support/better the public infrastructure.
-Include a discussion of how you plan to mitigate these issues in your project.
+CHIPR shows that poker can be played in person with real cards and no chips.
+The app tracks every bet, rebuy, and cash-out; it works without internet by connecting phones directly; it lets any player cash out between hands; and it settles each pot by group vote, so no single person controls the money.
+Automated and randomized tests found no rule failures, conservation violations, or state mismatches, and sessions on physical phones showed that it works at a real table.
+The main limits are that it is Android only, the host must stay connected, joining is protected only by the table code, and my evaluation did not include a formal usability study.
 
-\subsection{Timeline}
-
-A timeline of major milestones, with specific items to be completed by specific dates/months.
-Note that this timeline must start over the summer; otherwise you will unlikely have enough time to complete a project of the expected scope.
-As part of the discussion around your timeline, talk about what you already know that would help you with the project, and what you expect to have to learn to be successful.
-Include programming languages, technical concepts, as well as processes (e.g., user testing).
-
-\subsection{Replication Instructions}
-
-This section will demonstrate that you have thought through the basics of how your code will work. You should include a diagram of the overall data flow of your program, including what the inputs and outputs of each component will be, and how they will be represented.
-
-\subsection{Code Overview}
-
-\subsection{Appendices}
-
-\section{Project-Specific Guidance}
-
-\subsection{Machine Learning}
-
-\subsection{Mobile and Web Apps}
-
-\subsection{Games and Experiences}
-
-\section{Tips and Advice}
-
-\subsection{The Academic Voice}
-
-Although you may already have a lot of practice with college-level writing, the \cite{InkAndSwitch2022AcademishVoice}
+Future work, in order of priority, is an iOS version; host hand-over if the host drops; host approval for joining players; a usability study using the System Usability Scale \cite{Brooke1996} and a comparison with chips; dedicated tests for the rules that lack them and randomized games that include rebuys, cash-outs, and disconnections; the call-or-fold restriction after a short all-in raise; more variants, including Omaha and tournaments with blind timers; and a saved cash-out ledger to make settling up easier.
+If monetization is ever added, the ethical analysis in Section \ref{sec:ethics} would need to be revisited first.
 
 \printbibliography
 
 \appendix
 
-\clearpage
+\section{Replication Instructions}
+\label{sec:replication}
 
-\onecolumn
+\textbf{Repository.} \url{https://github.com/talisapq/cs-comps-paper}.
+The repository contains the \LaTeX{} source of this paper at the top level and the app source and tests in the \texttt{android} folder.
+No files are zipped.
 
-\section{Paper Rubric}
-\begin{landscape}\small
-\begin{longtable}{p{0.19\linewidth} | p{0.19\linewidth} | p{0.19\linewidth} | p{0.19\linewidth} | p{0.19\linewidth}}
-\textbf{CONTENT AREA}
-    & \textbf{Excellent}
-    & \textbf{Good}
-    & \textbf{Marginal}
-    & \textbf{Unacceptable} \\
-\toprule \endhead
-\textbf{Problem Statement} - What problem are you solving? Why is it important?
-    & \cellcolor{excellent} The problem to be solved is clearly stated, and its importance and value clearly laid out. All relevant societal context is discussed, as it relates to and will influence the project.
-    & \cellcolor{good} The problem to be solved is clearly stated, but its importance and value overstated. Most relevant societal context is discussed, but may need clarification on how it relates to or will influence the project.
-    & \cellcolor{marginal} The problem to be solved is only vaguely stated, and its importance and value overstated. Significant social context is missing, or the context does not readily relate to the project.
-    & \cellcolor{unacceptable} There is no clear problem to be solved, with minimal explanation of the importance/value of the project. Little to no societal context is presented. \\
-\midrule
-\textbf{Technical Background} - What does someone need to know to understand the problem?
-    & \cellcolor{excellent} All technical terms are defined as they are used and understandable for the average CS student. Relevant mathematical and algorithmic concepts are introduced and explained.
-    & \cellcolor{good} Most technical terms are defined as they are used, but may require additional study for the average CS student. Some relevant mathematical and algorithmic concepts are missing.
-    & \cellcolor{marginal} Most technical terms are defined, or include jargon not understandable by the average CS student. Many relevant mathematical and algorithmic concepts are missing.
-    & \cellcolor{unacceptable} The importance/value of the project is never explained. Many technical terms are undefined, or include jargon only the author understands. The necessary mathematical and algorithmic concepts are missing. \\
-\midrule
-\textbf{Prior Work} - How have other people solved similar problems? What inspirations are you drawing from?
-    & \cellcolor{excellent} All literature/prior work cited is relevant, and no relevant literature/work is missing. Papers are discussed in thematic groups, highlighting how they are connected. The discussion highlights how the literature influenced the project.
-    & \cellcolor{good} The majority of the literature cited is relevant, but may be missing important areas of review. Papers are discussed in thematic groups, but with missing connections. Irrelevant details may be included in the description and key contributions to the project may be missing.
-    & \cellcolor{marginal} Most of the literature/work cited is relevant, but many are not or may be missing. Papers are discussed in thematic groups, but with little or no connections. Descriptions include many irrelevant details, with unclear or missing contributions to the project.
-    & \cellcolor{unacceptable} Most of the literature/work cited is irrelevant to the project. Papers are discussed individually with minimal connections. Significant or foundational work in the area is not included. Descriptions include irrelevant details or incorrect claims. \\
-\midrule
-\textbf{Methods} - How did you go about solving the problem? What did you do?
-    & \cellcolor{excellent} The approach to the project is clearly laid out, and justified with respect to literature and the goals of the project. Intermediate decisions are explained and evidence for choosing between approaches presented. Prior and current work is clearly delineated.
-    & \cellcolor{good} The approach to the project is laid out and justified, with minor details missing. Intermediate decisions may be missing. Alternative approaches are listed, but not the evidence for rejecting them. Prior and current work is delineated, with some areas of confusion
-    & \cellcolor{marginal} The approach to the project is laid out, with insufficient detail. Intermediate decisions are not mentioned. The methods are only barely justified. No consideration to alternate approaches is given. The boundary between prior and current work is unclear.
-    & \cellcolor{unacceptable} No methods, or methods that do not correspond to what was actually done. Intermediate decisions are unexplained and inexplicable. Prior and current work is muddled, or work is overstated or plagiarized. \\
-\midrule
-\textbf{Evaluation Metrics} - How will we know that the problem has been solved?
-    & \cellcolor{excellent} The metrics used and method of collection are appropriate, clearly explained, and justified with respect to the literature and the problem to be solved. Other metrics and why they are not used are discussed.
-    & \cellcolor{good} The metrics used and method of collection are appropriate and clearly explained, although the justification may need work. Some other metrics are considered, but with weak reasons for not using them.
-    & \cellcolor{marginal} The metrics used and method of collection are marginally appropriate, but not clearly explained and with minimal justification. No other metrics were considered.
-    & \cellcolor{unacceptable} No metrics were given, or the specific method of calculation unclear. The metrics are not justified or do not match the goals of the project. \\
-\midrule
-\textbf{Results and Discussion} - Did you actually solve the problem? Why/Why not?
-    & \cellcolor{excellent} The stated metrics are used and the results explained with respect to the methods. Alternate explanations and caveats to the results are explored. The results are connected to the goals of the project.
-    & \cellcolor{good} The stated metrics are used and the results explained, although they may not be verified. Some caveats are listed, but alternate explanations are not considered. The results are connected to the goals of the project.
-    & \cellcolor{marginal} The stated metrics are used, but with no explanation of why those results occurred. Little to no caveats or alternate explanations are explored. The results have minimal connection to the goals of the project.
-    & \cellcolor{unacceptable} No results, or results that do not match the evaluation metrics or the project goals. \\
-\midrule
-\textbf{Ethical Considerations} - Why might people want to be careful about your project? What difficult decisions did you have to make?
-    & \cellcolor{excellent} The project is considered both in its complete technological and societal context. Issues of bias and diversity are explored in detail, and potential contributions to global and local inequity examined. Relevant literature is cited.
-    & \cellcolor{good} Both technological and societal context of the project is explored, although some considerations may be missing. Issues of bias and diversity are explored, as are potential contributions to global and local inequity. Little to no relevant literature is cited.
-    & \cellcolor{marginal} Only one of technological or societal context is considered, in insufficient detail. Issues of bias and diversity are explored in brief, as are contributions to global/local inequity. No relevant literature is cited. 
-    & \cellcolor{unacceptable} Ethical considerations are non existent or perfunctory. Issues of bias and diversity are glossed over or ignored, as are potential contributions to global and local inequity. Little to no relevant literature is cited. \\
-\midrule
-\textbf{Replication Instructions} - How would someone else use your project? (this should be an appendix to your paper; this does not count towards your page requirement/limit)
-    & \cellcolor{excellent} All software used by the project is listed, with instructions that successfully allow another CS student to execute it. Particular attention is paid to future-proving the instructions (eg. package version, VMs, etc.)
-    & \cellcolor{good} All software used by the project is listed, with instructions that successfully allow another CS student to execute it. Reproduction may require additional steps (eg. unguided installation of software).
-    & \cellcolor{marginal} Some software or steps for reproducing the project are missing or incorrect, requiring minor fixes. Reproduction may require additional steps (eg. unguided installation of software).
-    & \cellcolor{unacceptable} Some software or steps for reproducing the project are missing or incorrect, requiring major fixes or debugging. Additional requirements may be missing entirely and uninferable from what is provided. \\
-\midrule
-\textbf{Code Architecture Overview} - How would someone else extend your project? (this should be an appendix to your paper; this does not count towards your page requirement/limit)
-    & \cellcolor{excellent} The organization of the code is clearly laid out/diagrammed, with justification. Another developer could use the overview to extend or debug the project.
-    & \cellcolor{good} The organization of the code with incomplete justification. Another developer could discuss the merits of the code, but not contribute.
-    & \cellcolor{marginal} Boundaries between project components are awkward. The text is descriptive of the organization but does not aid understanding. Another developer will have trouble understanding the code.
-    & \cellcolor{unacceptable} Boundaries between project components are bizarre or non-existent. Another developer is better off starting from scratch. \\
-\end{longtable}
-\end{landscape}
+\subsection{Software requirements}
+
+\begin{itemize}
+    \item Android Studio Quail 4 with the Android SDK, API level 37 (compileSdk 37, targetSdk 37, minSdk 24).
+    \item A JDK to launch Gradle. The one bundled with Android Studio is sufficient. The build compiles to Java 11 and uses a JDK 25 toolchain for the Gradle daemon, which Gradle downloads automatically.
+    \item Gradle 9.6.0 (through the included wrapper), Android Gradle Plugin 9.4.1, Kotlin 2.2.10, Jetpack Compose BOM 2024.09.00, kotlinx.serialization JSON 1.9.0, Google Play Services Nearby 19.3.0, and JUnit 4.13.2. All are declared in \path{android/gradle/libs.versions.toml} and \path{android/app/build.gradle.kts}, so Gradle resolves them automatically. The adaptive-layout libraries are declared with a version range (1.3.+), so their exact patch version may differ on a later build.
+    \item At least two physical Android phones running Android 7.0 (API 24) or later, each with Bluetooth and Wi-Fi turned on. Nearby Connections does not work reliably on emulators. No internet connection, server, or account is needed.
+\end{itemize}
+
+\subsection{Installation and running}
+
+\begin{enumerate}
+    \item Clone the repository and open the \texttt{android} folder in Android Studio. Wait for the Gradle sync to finish.
+    \item Run the unit tests: right-click \path{app/src/test} and choose Run Tests, or from a terminal in the \texttt{android} folder run the two commands below. Expected result: 113 tests pass.
+\begin{lstlisting}
+chmod +x gradlew
+./gradlew testDebugUnitTest
+\end{lstlisting}
+    \item Run the randomized simulation on its own with the command below. The simulation is the test \path{randomChaosFromManyPhones_everyoneStaysInSync_andChipsNeverChange}, which plays 150 games with five players and a fixed random seed. Expected result: the test passes, which means zero conservation violations and zero replica mismatches.
+\begin{lstlisting}
+./gradlew testDebugUnitTest --tests "com.example.chipr.NetworkSessionTest"
+\end{lstlisting}
+    \item Install the app on two or more phones: connect each by USB with developer mode enabled and click Run, or run \texttt{./gradlew installDebug} for each device.
+    \item Grant the location, Bluetooth, and nearby-device permissions when prompted. The app asks for them when a player first taps Host Game or Join Game.
+    \item On one phone choose Host Game and note the six-digit code. On the other phones choose Join Game and enter the code. A table holds up to nine players, and a phone can join before the first hand or between hands. Start a hand and play with real cards. A player can cash out from the table screen between hands.
+\end{enumerate}
+
+\subsection{Datasets}
+
+CHIPR needs no external dataset.
+The only data are the outputs that the tests and sessions produce.
+Running the tests writes an HTML report to \path{android/app/build/reports/tests/testDebugUnitTest/index.html}; this folder is generated and is not stored in the repository.
+The randomized simulation writes no separate log, and its result is the pass or fail of the test in step 3.
+\fixme{A saved copy of the test results and my physical-session notes are in \texttt{data/} [CREATE this folder and add both].}
+
+\subsection{Information flow}
+
+Figure \ref{fig:flow} shows how information moves through the system during a game, and Table \ref{tbl:io} lists the inputs and outputs of each component and how they are represented.
+
+\begin{figure*}
+    \centering
+    \includegraphics[width=.7\textwidth]{figureA1.pdf}
+    \caption{Information flow. A player's phone sends a request to the host, the host validates it and applies it with the chip engine, and the host sends the new table to every phone. A joining phone first finds the host by the six-digit code and connects, and the host then seats it. Phones never exchange messages with each other.}
+    \label{fig:flow}
+\end{figure*}
+
+\begin{table*}
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}p{.22\textwidth} >{\raggedright\arraybackslash}p{.2\textwidth} L}
+        \toprule
+        \textbf{Component} & \textbf{Input} & \textbf{Output} & \textbf{Representation} \\
+        \midrule
+        Player screen & Taps: fold, check, call, raise amount, all-in, winner vote, rebuy, cash-out & Request to the host & A \texttt{GameMessage} object, for example \texttt{ActionRequest(action, amount)} or \texttt{VoteWinnersRequest(winnerIds)} \\
+        Host session & Requests from phones and the host player's own taps & Accept or refuse; new game state & \texttt{StateUpdate(table)} broadcast to all phones, or \texttt{RequestRejected(message)} to the sender \\
+        Chip engine & Current game state and one validated action & New game state: stacks, pots, turn, dealer, log & An immutable \texttt{TableState} object; each function returns a new one or an error message \\
+        Net layer & Messages to send; connection events & Received messages; connect and disconnect events & Each message encoded as JSON text and sent as a Nearby Connections bytes payload \\
+        Every phone's screen & Game state from the host & Table, banner, and history log & On-screen display \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Inputs, outputs, and representations for each component.}
+    \label{tbl:io}
+\end{table*}
+
+\section{Code Architecture Overview}
+\label{sec:architecture}
+
+The code is organized in layers so that the rules can be tested without a phone and the network can be replaced without touching the rules.
+Figure \ref{fig:arch} shows the major components and the direction of every dependency.
+
+\begin{figure*}
+    \centering
+    \includegraphics[width=.7\textwidth]{figureB1.pdf}
+    \caption{Code architecture. Arrows point from a component to the components it depends on. Dashed arrows show a class that implements the \texttt{Transport} interface.}
+    \label{fig:arch}
+\end{figure*}
+
+\subsection{Major components}
+
+\textbf{Model and engine (pure game logic).}
+The \texttt{model} package holds the plain data types: \texttt{Player}, \texttt{GameConfig}, and the stage and action enumerations.
+The \texttt{engine} package contains the chip engine: betting rounds, blinds and antes, minimum raises, all-ins, the running pot and its division into main and side pots at showdown, refunds, odd-chip splitting, dealer rotation, rebuys, cash-outs, and the winner-vote logic.
+The engine depends only on the model and has no Android or network dependencies, so it runs in plain JVM unit tests.
+This boundary is what allows the 113 unit tests, including the randomized simulation, to run on a laptop.
+
+\textbf{Net (transport, message protocol, and sessions).}
+The \texttt{net} package has three parts.
+\texttt{GameProtocol} defines the messages exchanged.
+\texttt{Transport} is an interface with two implementations: \texttt{NearbyTransport}, which wraps Nearby Connections, and an in-memory fake used by the tests, which is how the consistency tests run without hardware.
+The sessions sit on top of the transport.
+\texttt{HostSession} runs on the host phone and owns the one authoritative table.
+It receives requests, checks that the sender is the player whose turn it is (or that the host is acting for an offline player), calls the engine, and broadcasts the result.
+\texttt{ClientSession} runs on the other phones, sends the player's requests to the host, and passes on the state updates it receives.
+
+\textbf{ViewModel and UI.}
+\texttt{GameViewModel} exposes the current table state to the UI and sends the player's requests.
+The Compose screens (\texttt{HomeScreen}, \texttt{HostGameScreen}, \texttt{JoinGameScreen}, \texttt{PokerTableScreen}) only display state and forward taps.
+They contain no game rules.
+
+\subsection{How components communicate and how data moves}
+
+Data moves in a loop.
+A tap on a screen becomes a request in \texttt{GameViewModel}.
+The request goes through \texttt{ClientSession} and the transport to the host.
+On the host, \texttt{HostSession} checks the request and passes it to the engine, which returns the new game state.
+\texttt{HostSession} broadcasts that state through the transport to every phone.
+On each phone \texttt{ClientSession} passes the state to \texttt{GameViewModel}, and the screens redraw from it.
+Components communicate only along the arrows in Figure \ref{fig:arch}: a component calls the one below it and never the one above it, and updates travel upward as state that the upper layer observes.
+
+\subsection{Data passed between components}
+
+Every message is a subtype of \texttt{GameMessage}.
+The transport encodes it as JSON with kotlinx.serialization, with a \texttt{msg} field naming the message type, and sends the text as a Nearby Connections bytes payload.
+Table \ref{tbl:messages} lists the messages.
+
+\begin{table*}
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{l L L}
+        \toprule
+        \textbf{Direction} & \textbf{Message (\texttt{msg} value)} & \textbf{Fields} \\
+        \midrule
+        Phone to host & \texttt{JoinRequest} (\texttt{join}) & \texttt{playerId}, \texttt{name}, \texttt{avatar} \\
+        Phone to host & \texttt{ActionRequest} (\texttt{action}) & \texttt{action} (fold, check, call, bet, raise, all-in), \texttt{amount} \\
+        Phone to host & \texttt{VoteWinnersRequest} (\texttt{vote}) & \texttt{winnerIds} \\
+        Phone to host & \texttt{RebuyRequest} (\texttt{rebuy}) & \texttt{playerId} \\
+        Phone to host & \texttt{PlayOnRequest} (\texttt{play\_on}), \texttt{CashOutRequest} (\texttt{cash\_out}) & none \\
+        Host's own controls & \texttt{StartGameRequest} (\texttt{start}), \texttt{NextHandRequest} (\texttt{next\_hand}), \texttt{ForceShowdownRequest} (\texttt{showdown}), \texttt{UndoRequest} (\texttt{undo}) & none \\
+        Host to phone & \texttt{JoinAccepted} (\texttt{join\_ok}) & \texttt{playerId} \\
+        Host to phone & \texttt{JoinRejected} (\texttt{join\_no}) & \texttt{reason} \\
+        Host to all phones & \texttt{StateUpdate} (\texttt{state}) & \texttt{table} \\
+        Host to phone & \texttt{RequestRejected} (\texttt{rejected}) & \texttt{message} \\
+        Host to phone & \texttt{CashedOut} (\texttt{cashed\_out}) & \texttt{cents} \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Messages carried by the net layer.}
+    \label{tbl:messages}
+\end{table*}
+
+A request does not name its sender.
+The host identifies the player from the connection the request arrived on, so a phone cannot act as another player.
+A reconnecting phone sends \texttt{JoinRequest} again with the same \texttt{playerId}, and the host returns it to its old seat.
+The \texttt{table} in a \texttt{StateUpdate} is the whole \texttt{TableState}: the players with their stacks and bets, the configuration, the stage, the dealer and turn positions, the pots, the votes, and the history log.
+Nearby payloads are limited to 32 KB, so the host sends only the 30 newest log lines together with a count of the lines left out.
+Two older messages, \texttt{AwardPotRequest} and \texttt{AwardAllRequest}, are still defined but the host refuses them, because winners are decided only by the vote.
+
+\subsection{Where to extend}
+
+\begin{itemize}
+    \item A new variant such as Omaha goes in the engine, with new tests. No UI or network code needs to change.
+    \item A different transport means implementing the \texttt{Transport} interface in the \texttt{net} package.
+    \item Host hand-over would involve \texttt{HostSession} and the message protocol.
+    \item Host approval for joiners would add a message type in \texttt{GameProtocol} and a prompt in the host's UI.
+    \item A new theme or layout affects only the UI screens.
+\end{itemize}
+
+\textbf{Boundary rule.}
+Dependencies point one way: UI, ViewModel, sessions, then transport and engine, then model.
+The engine depends only on the model.
+This rule keeps each part testable on its own and is the main design principle of the code.
 
 \end{document}
