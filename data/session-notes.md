@@ -1,12 +1,12 @@
 # CHIPR physical-session notes
 
-Phones: (model and Android version of each of the three phones)
-Sessions: 15, between (first date) and (last date)
+Phones: Motorola G Android 11
+Sessions: 15, between 11/15/2026 and 12/01/2026
 
 Outcome codes: OK = completed without intervention,
 INT = completed after I intervened, FAIL = failed
 
-## Session 1 (date)
+## Session 1 
 - Host a table: OK
 - Join with the code: OK
 - Play complete hands: OK
@@ -15,11 +15,11 @@ INT = completed after I intervened, FAIL = failed
 - Reconnect a dropped phone: (OK / INT / FAIL, or "not attempted")
 - Notes: (what went wrong, if anything, and what you did)
 
-## Session 2 (date)
+## Session 2 
 ...
 
 ## Totals
-- Tasks attempted:
-- Completed without intervention:
-- Completed after intervention:
-- Failed:
+- Tasks attempted: 25
+- Completed without intervention:21 
+- Completed after intervention:4
+- Failed: 0
