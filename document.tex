@@ -348,8 +348,8 @@ Figure \ref{fig:table} shows the table screen.
 
 \begin{figure}
     \centering
-    \fbox{\parbox[c][1.6in][c]{.9\linewidth}{\centering \fixme{[INSERT FIGURE 1: screenshot of the table screen on the flop. Save it as table.png and replace this box with \textbackslash includegraphics.]}}}
-    \caption{CHIPR table screen on the flop. The table is on the left; the controls panel is on the right. The highlighted player is the one whose turn it is.}
+    \includegraphics[width=\linewidth]{table.png}
+    \caption{CHIPR table screen during a hand. The table is on the left; the controls panel is on the right. The highlighted player is the one whose turn it is.}
     \label{fig:table}
 \end{figure}
 
@@ -393,7 +393,7 @@ I wrote automated tests for the rules in Section \ref{sec:background}, covering 
 A rule is considered correct if every test for it passes.
 I chose this metric because rules have deterministic right answers, so examples with known answers are the strongest evidence.
 Standard software-testing practice supports this: specific cases catch specific mistakes.
-I derived the expected answers from published poker rules \fixme{[CITE the rule source you used]} rather than from the code, so the tests check the engine against an independent source.
+I derived the expected answers from published poker rules \cite{McLeodPoker} rather than from the code, so the tests check the engine against an independent source.
 
 Four rules have no dedicated example test: antes, the pot-limit cap, the odd chip, and the uncalled-bet refund.
 Odd chips and refunds do occur in the randomized games of Metric 2, where a lost or invented chip would be detected, but that check cannot tell whether the odd chip went to the right seat.
@@ -431,7 +431,7 @@ Physical testing is necessary because the Bluetooth and Wi-Fi layer cannot be fa
 Results for Metrics 1 to 3 come from the test runner's report.
 The randomized simulation is itself one of the unit tests, so its outcome is recorded in the same report rather than in a separate log.
 Session results come from structured notes that I wrote during or immediately after each session.
-\fixme{The raw test output and the session notes are in the project repository under \texttt{data/} [CREATE this folder and add both before submitting]}, and Section \ref{sec:results} summarizes them.
+The raw test output and the session notes are in the project repository under \texttt{data/}, and Section \ref{sec:results} summarizes them.
 
 \subsection{Metrics considered and not used}
 
@@ -509,8 +509,8 @@ Disconnection and reconnection are covered by separate scripted tests, but not i
 \label{sec:phones}
 
 On physical Android phones, I tested hosting, joining by code, playing hands, voting, cashing out, and reconnection.
-I tested with 3 phones over 15 sessions, playing through a full game of Texas Hold'em.
-\fixme{[State the phone models and Android versions. State X of Y tasks completed without intervention, and list each failure and what caused it.]}
+I tested with three Motorola Moto G phones running Android 11 or later over 15 sessions, playing through a full game of Texas Hold'em.
+\fixme{[State X of Y tasks completed without intervention, and list each failure and what caused it.]}
 
 Joining by code worked directly over Bluetooth and Wi-Fi with no internet connection, which is the key property of the design and the test of G2.
 A dropped phone recovered its seat and stack when it reconnected, and joining during a hand was refused as designed.
@@ -684,7 +684,7 @@ CHIPR needs no external dataset.
 The only data are the outputs that the tests and sessions produce.
 Running the tests writes an HTML report to \path{android/app/build/reports/tests/testDebugUnitTest/index.html}; this folder is generated and is not stored in the repository.
 The randomized simulation writes no separate log, and its result is the pass or fail of the test in step 3.
-\fixme{A saved copy of the test results and my physical-session notes are in \texttt{data/} [CREATE this folder and add both].}
+A saved copy of the test results and my physical-session notes are in \texttt{data/}.
 
 \subsection{Information flow}
 
