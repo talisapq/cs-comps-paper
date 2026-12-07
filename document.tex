@@ -421,7 +421,8 @@ This directly tests the claim from Section \ref{sec:authority} that a single aut
 \label{sec:m4}
 
 On real Android phones, I played full sessions and recorded whether each core task succeeded: hosting a table, joining with the code, playing complete hands, voting on winners, cashing out, and reconnecting a dropped phone.
-I ran each task as part of normal play rather than as an isolated test, and I recorded each attempt in a session log as one of three outcomes: completed without intervention, completed after I intervened (for example by restarting the app), or failed.
+I ran each task as part of normal play rather than as an isolated test, and I classified each attempt as one of three outcomes: completed without intervention, completed after I intervened (for example by restarting the app), or failed.
+I did not log attempts as they happened. I wrote the session notes from memory after the sessions, so the counts for this metric are approximate.
 The metric is the fraction of attempted tasks completed without intervention, plus a record of every failure.
 Physical testing is necessary because the Bluetooth and Wi-Fi layer cannot be faithfully simulated, and because problems such as screen layout on different phones appear only on real hardware.
 
@@ -430,7 +431,7 @@ Physical testing is necessary because the Bluetooth and Wi-Fi layer cannot be fa
 
 Results for Metrics 1 to 3 come from the test runner's report.
 The randomized simulation is itself one of the unit tests, so its outcome is recorded in the same report rather than in a separate log.
-Session results come from structured notes that I wrote during or immediately after each session.
+Session results come from notes that I wrote from memory after the sessions.
 The raw test output and the session notes are in the project repository under \texttt{data/}, and Section \ref{sec:results} summarizes them.
 
 \subsection{Metrics considered and not used}
@@ -454,7 +455,7 @@ Section \ref{sec:results} judges the results against the expected level.
 \section{Results and Discussion}
 \label{sec:results}
 
-All four metrics met their success conditions on the data I collected, with the caveats discussed below.
+Metrics 1 to 3 met their success conditions, and Metric 4 was met in part, with the caveats discussed below.
 Table \ref{tbl:results} summarizes the results.
 
 \begin{table}
@@ -467,7 +468,7 @@ Table \ref{tbl:results} summarizes the results.
         1. Rule correctness & 113 of 113 automated tests pass \\
         2. Conservation & 150 randomized games with 5 players: 0 violations \\
         3. Replica consistency & Same 150 games: 0 mismatches \\
-        4. Task completion & \fixme{[X of Y]} attempted tasks completed without intervention; \fixme{[number]} failures, listed in Section \ref{sec:phones} \\
+        4. Task completion & About 21 of 25 attempted tasks completed without intervention, 4 completed after intervention, and 0 failed (counts from memory; Section \ref{sec:phones}) \\
         \bottomrule
     \end{tabularx}
     \caption{Summary of results.}
@@ -510,16 +511,21 @@ Disconnection and reconnection are covered by separate scripted tests, but not i
 
 On physical Android phones, I tested hosting, joining by code, playing hands, voting, cashing out, and reconnection.
 I tested with three Motorola Moto G phones running Android 11 or later over 15 sessions, playing through a full game of Texas Hold'em.
-\fixme{[State X of Y tasks completed without intervention, and list each failure and what caused it.]}
+By my count from memory, I attempted about 25 core tasks across these sessions.
+About 21 completed without intervention, 4 completed only after I stepped in, and none failed outright.
+The four interventions were: a phone that would not join the table; a table screen that was too cluttered to read; a game code that did not work; and a player who could not cash out between hands.
+I did not record the cause of each one at the time, so I can report that they happened but cannot analyze them fully, which is why I count Metric 4 as met only in part.
 
 Joining by code worked directly over Bluetooth and Wi-Fi with no internet connection, which is the key property of the design and the test of G2.
 A dropped phone recovered its seat and stack when it reconnected, and joining during a hand was refused as designed.
 These sessions also surfaced a usability problem that no automated test would have found: the camera cutout overlapped the table (Section \ref{sec:challenges}), which I fixed.
 That finding supports treating physical testing as a separate metric, since the simulation could not have detected it.
 
-The main caveat is that these sessions involved a small number of people, mostly friends who knew the project.
+The main caveat is that the counts above were reconstructed from memory rather than logged, so they are approximate.
+The sessions also involved a small number of people, mostly friends who knew the project.
 They are evidence that the app works, not that it is easy for strangers to learn.
-Phone models and Android versions behave differently when handling Bluetooth and Wi-Fi permissions, so success on my phones does not guarantee success on every phone.
+All three phones were from the same Motorola family, so the expected level's condition of more than one phone model (Section \ref{sec:levels}) was not shown, and phone models and Android versions behave differently when handling Bluetooth and Wi-Fi permissions.
+Success on my phones does not guarantee success on every phone.
 I did not measure the effect on conversation or on time per hand.
 
 \subsection{Did the project meet its goals?}
@@ -559,6 +565,7 @@ The claim I cannot make is that CHIPR is better than chips or a spreadsheet for 
     \item \textbf{Honest dealing assumed.} CHIPR trusts players to deal fairly and read hands correctly. The voting mechanism catches disagreements, not collusion in which all voters agree on a wrong result.
     \item \textbf{A short all-in raise.} When a player goes all-in for more than the current bet but less than a full raise, the casino rule lets players who have already acted only call or fold. CHIPR requires them to respond but also lets them raise again, which is more permissive than the casino rule.
     \item \textbf{Gaps in the tests.} Antes, the pot-limit cap, the odd chip, and the uncalled-bet refund have no dedicated example tests, and the randomized games do not include rebuys, cash-outs, disconnections, or different numbers of players.
+    \item \textbf{Session data from memory.} I did not log the physical sessions as they happened, so the Metric 4 counts are approximate and the causes of the four interventions are not recorded. A structured log filled in during play would fix this.
     \item \textbf{Limited variants.} The app supports Texas Hold'em. Omaha and tournaments with blind timers are not implemented.
 \end{itemize}
 
